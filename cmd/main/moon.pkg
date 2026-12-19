@@ -1,0 +1,5 @@
+import {
+  "Agang094/entrycheck",
+}
+
+pkgtype(kind: "executable")
