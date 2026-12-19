@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>投稿材料检查器 · EntryCheck</title>
+<link rel="icon" href="data:,">
+<style>/*__STYLE__*/</style>
+</head>
+<body>
+<header><div class="frame nav"><div class="brand">
+<svg viewBox="0 0 38 38" width="34" height="34" aria-hidden="true"><rect width="38" height="38" rx="10" fill="#09675c"/><path d="M7 13v14h24V13l-12 8z" fill="#f8f7ed"/><path d="m9 10 10 7 10-7z" fill="#f8f7ed"/><circle cx="29" cy="26" r="8" fill="#ffc665"/><path d="m25 26 3 3 5-6" fill="none" stroke="#193e37" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+EntryCheck</div><div class="navside"><span class="offline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>本机离线处理</span><button type="button" class="subtle" id="reset">清空重来</button></div></div></header>
+<main class="frame">
+<div class="intro"><div><h1>投稿材料检查器</h1><p>核对 ZIP 里的文件，找出缺件、重名和标题差异。</p></div><button class="how" id="how" type="button" aria-controls="guide" aria-expanded="false"><span aria-hidden="true">?</span> 怎么检查</button></div>
+<aside id="guide" hidden>
+<h2>照着征集通知准备清单</h2><p>每行填写一种必交材料。用半角竖线分隔名称、最低份数和路径，多个备选格式用半角分号隔开。例如 <code>作品图 | 2 | 图片/*.jpg;图片/*.png</code> 表示“图片”目录下任意两份 JPG 或 PNG。</p>
+<p><code>*</code> 代表任意多个字符，<code>?</code> 代表一个字符，都不会跨过 <code>/</code>。默认只忽略末尾扩展名的英文字母大小写。清单中同一条目录记录最多使用一次。</p>
+<p>压缩包上限 64 MiB，最多一万条目录记录，必交份数合计最多 256。每项最多 8 个备选条件。检查只读取 ZIP 目录，无法判断图片尺寸、真实格式、文件内容是否相同、署名、资料真实性或授权情况。请自行对照公告复核。</p></aside>
+<div class="workspace">
+<form id="inputs" autocomplete="off" novalidate>
+<section class="block fileblock">
+<h2><span class="num">01</span>选择压缩包</h2>
+<label class="drop" id="drop"><input type="file" id="file" accept=".zip,application/zip"><span class="fileicon"><svg viewBox="0 0 34 34" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M7 10V6h9l4 4h8q2 0 2 2v14q0 2-2 2H6q-2 0-2-2V12q0-2 3-2z"/><path d="M17 24V14m-4 4 4-4 4 4"/></svg></span>
+<span><b id="fileTitle">选择 ZIP 文件，或拖放到这里</b><small id="fileSub">上限 64 MiB，文件不会上传</small></span></label>
+<div class="checkrow"><label><input type="checkbox" id="strip">略过一层共同文件夹</label><label><input type="checkbox" id="sensitive">区分扩展名大小写</label></div>
+</section>
+<section class="block">
+<div class="bar"><h2><span class="num">02</span>必交清单</h2>
+<select id="preset" aria-label="清单模板"><option value="design">设计投稿</option><option value="text">文章投稿</option><option value="photo">照片组图</option><option value="source">标识含源稿</option><option value="mascot">形象四图</option><option value="custom">自定义</option></select></div>
+<label class="hint" for="rules">每行填写　材料名 | 份数 | 路径或文件名</label>
+<textarea class="rules" id="rules" rows="4" wrap="soft" maxlength="32768" spellcheck="false" aria-label="必交清单"></textarea>
+<p class="minor">每份文件只用一次。模板仅供起步，请按公告调整。</p>
+</section>
+<details class="block extra" id="more"><summary><span class="num">03</span>主题与字数<span class="optional">选填</span><span class="disclose" aria-hidden="true">⌄</span></summary>
+<div class="more"><label class="field">要求的邮件主题<input id="expected" type="text" maxlength="512" placeholder="按通知填好实际姓名等信息"></label>
+<label class="field">准备发送的主题<input id="actual" type="text" maxlength="512" placeholder="粘贴完整主题，包括空格"></label>
+<label class="one"><input type="checkbox" id="checkName" checked>同时核对压缩包名（去掉 .zip）</label>
+<label class="field">作品说明<textarea id="copy" maxlength="250000" rows="3" placeholder="可粘贴要核对的文字，标点和换行都计入"></textarea></label>
+<div class="bar"><label class="limitLabel" for="limit">最多字数</label><input type="text" inputmode="numeric" id="limit" maxlength="6" placeholder="不限"></div></div></details>
+<div class="submitbar"><button type="submit" id="run" class="primary">开始检查<span aria-hidden="true">→</span></button></div>
+</form>
+<div class="right"><section id="results" aria-label="检查报告">
+<div class="bar rhead"><h2>检查报告</h2><span id="badge" class="badge">等待材料</span></div>
+<div id="empty">
+<svg viewBox="0 0 306 200" width="276" class="hero" aria-hidden="true">
+<ellipse cx="150" cy="182" rx="101" ry="9" fill="#e4ebe5"/><path d="M46 159V75q0-12 12-12h57l17 14h104q11 0 11 11v71a12 12 0 0 1-12 12H58q-12 0-12-12" fill="#17594f"/>
+<g transform="rotate(-10 130 102)"><rect x="82" y="34" width="124" height="128" rx="9" fill="#c8e5d9" stroke="#286e61" stroke-width="2"/></g>
+<g transform="rotate(7 159 96)"><rect x="102" y="19" width="119" height="138" rx="8" fill="#fffdf7" stroke="#164d43" stroke-width="2.8"/><path d="M119 41h52" stroke="#234f47" stroke-width="6" stroke-linecap="round"/><path d="M142 65h58m-58 17h41m-41 17h55" stroke="#94b0a6" stroke-width="5" stroke-linecap="round"/><path d="m119 63 4 4 7-9m-11 23 4 4 7-9m-11 23 4 4 7-9" stroke="#098270" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g>
+<path d="M44 103q-2-9 10-9h62q8 0 15 7l10 10h101q11 0 9 11l-11 45q-2 10-13 10H68q-11 0-13-10z" fill="#1c8874" stroke="#17594f" stroke-width="2.5"/>
+<path d="M74 116h34" stroke="#b2e4d2" stroke-width="6" stroke-linecap="round"/>
+<circle cx="220" cy="137" r="33" fill="#ffc35e" stroke="#174740" stroke-width="3"/><path d="m204 137 10 10 21-23" stroke="#174740" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="m45 28 3 11 12 4-12 3-3 12-4-12-11-3 11-4zm209 22 3 9 9 2-9 3-3 9-3-9-9-3 9-2z" fill="#ec9345"/>
+</svg>
+<h3 id="emptyTitle">先看一份会漏掉的材料</h3>
+<p id="emptyText">封面也是图片。公告要求另附一张作品图时，只有封面就还差一份。试试两份示例的区别。</p>
+<div class="demos"><button id="demoMiss" type="button">查看缺件示例</button><button id="demoReady" type="button">查看齐全示例</button></div>
+<p id="sampleHint">示例使用虚构文件，不会读取本机资料。</p></div>
+<div id="report" hidden></div>
+<p id="status" class="visuallyHidden" role="status" aria-live="polite"></p>
+</section>
+<p class="boundary"><b>检查范围</b>　只核对目录、文件名和手动输入的文字。仍需打开原文件复核画面、正文、签名和授权。</p>
+</div></div>
+</main><footer class="frame"><span>EntryCheck　·　MoonBit</span><span>不解压文件　/　不发送邮件　/　不保存历史</span></footer>
+<noscript>请启用 JavaScript 后在本地浏览器中打开。</noscript><script>/*__APP__*/</script></body></html>

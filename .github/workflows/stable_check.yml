@@ -20,3 +20,7 @@ jobs:
       - run: moon test
       - run: moon test --target js
       - run: moon run cmd/main
+      - run: moon check --target js --deny-warn
+      - run: moon build --target js --release
+      - run: node web/build.mjs
+      - run: node web/test.mjs

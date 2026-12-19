@@ -1,0 +1,14 @@
+pkgtype(kind: "foreign_library")
+
+supported_targets = "js"
+
+options(
+  "allow-experimental-packages": true,
+  link: { "js": { "format": "esm" } },
+)
+
+import {
+  "Agang094/entrycheck",
+  "moonbitlang/core/archive/zip",
+  "moonbitlang/core/json",
+}
