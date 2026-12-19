@@ -7,6 +7,21 @@ EntryCheck is a MoonBit library for local submission checks. Give it ZIP bytes a
 checklist. It returns one possible file assignment, a reason for any shortfall
 and the original path for each record. No extraction or network access is needed.
 
+## 离线检查页面
+
+[中文使用说明](web/README.md)包括清单语法、限制和可自行验证的缺件示例。
+在仓库根目录运行以下命令，然后用桌面浏览器打开 `_build/EntryCheck.html`。
+页面在本机核对 ZIP 目录、邮件标题和说明字数。无需上传材料。
+
+```sh
+moon build --target js --release
+node web/build.mjs
+node web/test.mjs
+```
+
+Use Node.js 20 or later for the browser build and the worker tests.
+The resulting HTML works on its own. It does not inspect file contents.
+
 ## Run the example
 
 Install the [MoonBit toolchain](https://www.moonbitlang.com/download/).
@@ -36,18 +51,23 @@ The following function accepts a ZIP already in memory. Handle a malformed
 archive separately from a valid checklist that cannot be satisfied.
 
 ```moonbit nocheck
+///|
 fn preflight(bytes : Bytes) -> Unit raise {
   let roles : Array[@entrycheck.Role] = [
-    { label: "image", count: 1, patterns: ["*.jpg", "*.png"] },
-    { label: "cover", count: 1, patterns: ["cover.png"] },
+    { label: "image", count: 1, patterns: ["*.jpg", "*.png"], },
+    { label: "cover", count: 1, patterns: ["cover.png"], },
   ]
   match @entrycheck.audit(bytes, roles) {
     Err(_) => println("Check the rules, limits and folder layout.")
     Ok(r) => {
       println(r.allocation.matched)
       if r.allocation.shortage is Some(s) {
-        for i in s.files { println(r.paths[i]) }
-        for i in s.slots { println(roles[r.role_by_slot[i]].label) }
+        for i in s.files {
+          println(r.paths[i])
+        }
+        for i in s.slots {
+          println(roles[r.role_by_slot[i]].label)
+        }
       }
     }
   }
