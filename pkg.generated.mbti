@@ -1,0 +1,37 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Agang094/entrycheck"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn allocate(Array[Array[Int32]], Int32) -> Result[Allocation, GraphError]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct Allocation {
+  file_by_slot : Array[Int32]
+  matched : Int32
+  shortage : Shortage?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GraphError {
+  TooManySlots
+  InvalidFileCount
+  TooManyEdges
+  UnknownFile(Int32, Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub struct Shortage {
+  slots : Array[Int32]
+  files : Array[Int32]
+}
+
+// Type aliases
+
+// Traits
