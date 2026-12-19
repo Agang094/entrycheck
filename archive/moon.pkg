@@ -1,0 +1,12 @@
+options(
+  "allow-experimental-packages": true,
+)
+
+import {
+  "moonbitlang/core/archive/zip",
+  "moonbitlang/core/debug",
+}
+
+import {
+  "moonbitlang/core/test",
+} for "test"
