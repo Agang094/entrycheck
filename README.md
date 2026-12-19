@@ -3,9 +3,9 @@
 One PNG can match both “preview” and “cover”. If the call requires two separate
 files, independent presence checks would pass a submission that is one file short.
 
-EntryCheck is a MoonBit library for local submission checks. Its first building
-blocks are a bounded ZIP directory reader and a maximum matching solver. Nothing
-in these packages sends mail, extracts files or contacts a network service.
+EntryCheck is a MoonBit library for local submission checks. Give it ZIP bytes and a
+checklist. It returns one possible file assignment, a reason for any shortfall
+and the original path for each record. No extraction or network access is needed.
 
 ## Run the example
 
@@ -29,6 +29,51 @@ moon run cmd/main
   cover -> a.png
 ```
 
+## Check a ZIP
+
+Import `Agang094/entrycheck` as `@entrycheck` in a consuming package.
+The following function accepts a ZIP already in memory. Handle a malformed
+archive separately from a valid checklist that cannot be satisfied.
+
+```moonbit nocheck
+fn preflight(bytes : Bytes) -> Unit raise {
+  let roles : Array[@entrycheck.Role] = [
+    { label: "image", count: 1, patterns: ["*.jpg", "*.png"] },
+    { label: "cover", count: 1, patterns: ["cover.png"] },
+  ]
+  match @entrycheck.audit(bytes, roles) {
+    Err(_) => println("Check the rules, limits and folder layout.")
+    Ok(r) => {
+      println(r.allocation.matched)
+      if r.allocation.shortage is Some(s) {
+        for i in s.files { println(r.paths[i]) }
+        for i in s.slots { println(roles[r.role_by_slot[i]].label) }
+      }
+    }
+  }
+}
+```
+
+Each role lists alternative patterns. Its count expands into independent slots.
+An asterisk matches zero or more Unicode scalars in a path segment, a question
+mark matches one. No globstar or escaping. Only ASCII case in the final pattern
+extension is folded by default. Set `fold_extension=false` for literal case.
+The optional `strip_root=true` requires one common outer folder, including any
+explicit empty directories. A loose top-level file causes an error.
+
+Check `complete` and inspect `findings`. Every issue except an unused extra
+or a recognized system file blocks the report. The policy excludes every copy
+of a conflicting path, including ASCII case collisions, and excludes empty,
+encrypted and unsupported entries. It does not emulate a particular filesystem,
+deduplicate file contents or normalize Unicode. Use `difference` to locate a
+title mismatch and `measure` for scalar, UTF-16 and UTF-8 lengths.
+
+Limits include 64 MiB of ZIP input, 8 MiB of directory data, 10,000 records,
+256 slots, 8 alternative patterns per role, 20 million selector steps and
+131,072 candidate edges after expanding counts. Paths must be relative and at
+most 64 segments. The UTF-16 limits are 128 units per label, 256 per pattern
+and 2,048 per entry path. See [the policy](patterns.mbt) for precise exclusions.
+
 ## How to inspect a result
 
 Use `allocate([[0, 1], [0]], 2)` when an image may be either file and a
@@ -40,8 +85,9 @@ share two files, no assignment can fill all three.
 
 Search uses breadth-first alternating paths. After maximizing the assignment,
 a second traversal starts at every unmatched slot. It finds a witness whose
-deficit equals the global shortfall, including disjoint conflicts. A witness
-is not necessarily minimal. Bounds: 256 slots, 10,000 files and 131,072 edges.
+deficit equals the global shortfall, including disjoint conflicts. Maximizing
+the number of matches does not optimize the number of first choices. For
+custom graphs, file identity is exactly the index supplied by the caller.
 
 `archive.parse` lists declared metadata from ZIP bytes in memory. Its default
 directory limits are 8 MiB and 10,000 records. The adapter preserves duplicate
@@ -52,7 +98,9 @@ payload readability, CRCs, image quality or a contest's acceptance decision.
 
 先运行 `moon run cmd/main`。第一组只有一张图，两项要求都能用这张图，
 总共还缺一份。第二组补入 b.png 后，普通图片让出 a.png 给封面，两项都满足。
-测试穷举左右两侧各零至三个点的全部 689 个小图，独立枚举可行分配，
+另见 [压缩包测试](audit_test.mbt)，演示同名冲突、共用外层目录和文字差异。
+文件名模式的测试用动态规划逐一核对了二十多万组输入。
+分配测试穷举左右两侧各零至三个点的全部 689 个小图，独立枚举可行分配，
 核对最大数量、文件独占、候选关系和缺额证据。示例全部为合成数据。
 
 ## License

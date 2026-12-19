@@ -1,3 +1,14 @@
+options(
+  "allow-experimental-packages": true,
+)
+
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/encoding/utf8",
+  "Agang094/entrycheck/archive",
+  "moonbitlang/core/archive/zip",
 }
+
+import {
+  "moonbitlang/core/archive/zip",
+} for "test"

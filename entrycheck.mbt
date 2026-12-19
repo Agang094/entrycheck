@@ -11,7 +11,7 @@ pub(all) enum GraphError {
 ///|
 /// A set of required slots and their complete neighborhood in a candidate graph.
 /// When present, the shortfall equals slots.length() - files.length().
-#derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug, ToJson)
 pub struct Shortage {
   slots : Array[Int32]
   files : Array[Int32]
@@ -21,7 +21,7 @@ pub struct Shortage {
 /// file_by_slot[i] is the file index assigned to slot i, or -1 if unmatched.
 /// The solution is deterministic for a given traversal order. It need not be
 /// the only possible assignment or the only witness.
-#derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug, ToJson)
 pub struct Allocation {
   file_by_slot : Array[Int32]
   matched : Int32
