@@ -2,20 +2,57 @@
 package "Agang094/entrycheck"
 
 import {
+  "moonbitlang/core/archive/zip",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
 pub fn allocate(Array[Array[Int32]], Int32) -> Result[Allocation, GraphError]
 
+pub fn audit(Bytes, Array[Role], strip_root? : Bool, fold_extension? : Bool) -> Result[Report, AuditError] raise @zip.ZipError
+
+pub fn difference(String, String) -> Difference?
+
+pub fn measure(String, limit? : Int32) -> TextStats
+
 // Errors
 
 // Types and methods
-#derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub struct Allocation {
   file_by_slot : Array[Int32]
   matched : Int32
   shortage : Shortage?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum AuditError {
+  EmptyChecklist
+  InvalidLabel(Int32)
+  InvalidCount(Int32)
+  InvalidPatterns(Int32)
+  InvalidSelector(Int32, Int32)
+  MixedRoots
+  NoCommonFolder
+  ArchiveTooLarge
+  MatchBudgetExceeded
+  Graph(GraphError)
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub struct Difference {
+  position : Int32
+  expected : String?
+  actual : String?
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub struct Finding {
+  index : Int32
+  reason : Reason
+  related : Int32?
+  blocking : Bool
 }
 
 #derive(Eq, @debug.Debug)
@@ -26,10 +63,48 @@ pub(all) enum GraphError {
   UnknownFile(Int32, Int32)
 }
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) enum Reason {
+  Metadata
+  Unused
+  UnsupportedPath
+  Duplicate
+  CaseCollision
+  FileAsFolder
+  Empty
+  Encrypted
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub struct Report {
+  paths : Array[String]
+  role_by_slot : Array[Int32]
+  candidates_by_role : Array[Array[Int32]]
+  root : String?
+  findings : Array[Finding]
+  allocation : Allocation
+  complete : Bool
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Role {
+  label : String
+  count : Int32
+  patterns : Array[String]
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub struct Shortage {
   slots : Array[Int32]
   files : Array[Int32]
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub struct TextStats {
+  scalars : Int32
+  utf8_bytes : Int32
+  utf16_units : Int32
+  within_limit : Bool?
 }
 
 // Type aliases
